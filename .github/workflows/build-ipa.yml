@@ -1,0 +1,38 @@
+# Mac olmadan derleme: GitHub'ın macOS sunucusunda imzasız bir .ipa üretir.
+# Actions sekmesi › "IPA derle" › Run workflow. Bitince "Artifacts" altından indir.
+# .ipa'yı AltStore / SideStore / Sideloadly kendi Apple ID'nle imzalayıp yükler.
+name: IPA derle
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Xcode projesini oluştur
+        run: |
+          brew install xcodegen
+          xcodegen generate
+
+      - name: Derle (imzasız)
+        run: |
+          xcodebuild -project HueKontrol.xcodeproj -target HueKontrol \
+            -configuration Release -sdk iphoneos \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            SYMROOT="$PWD/build" build
+
+      - name: IPA paketle
+        run: |
+          mkdir -p Payload
+          cp -R build/Release-iphoneos/HueKontrol.app Payload/
+          zip -qry HueKontrol.ipa Payload
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: HueKontrol-ipa
+          path: HueKontrol.ipa
