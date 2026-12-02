@@ -1,5 +1,6 @@
 # Mac olmadan derleme: GitHub'ın macOS sunucusunda imzasız bir .ipa üretir.
-# Actions sekmesi › "IPA derle" › Run workflow. Bitince "Artifacts" altından indir.
+# Her derleme sonunda dosya şu sabit adreste olur:
+#   https://github.com/<kullanıcı>/HueKontrol/releases/download/latest/HueKontrol.ipa
 # .ipa'yı AltStore / SideStore / Sideloadly kendi Apple ID'nle imzalayıp yükler.
 name: IPA derle
 
@@ -7,6 +8,9 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
+
+permissions:
+  contents: write   # derlenen .ipa'yı "Releases" bölümüne koymak için
 
 jobs:
   build:
@@ -37,3 +41,13 @@ jobs:
         with:
           name: HueKontrol-ipa
           path: HueKontrol.ipa
+
+      - name: Sabit indirme bağlantısıyla yayınla
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete latest --yes --cleanup-tag || true
+          gh release create latest HueKontrol.ipa \
+            --target "${{ github.sha }}" \
+            --title "Hue Kontrol – son derleme" \
+            --notes "İmzasız .ipa. Sideloadly / AltStore / SideStore ile kendi Apple ID'nle yükle."
